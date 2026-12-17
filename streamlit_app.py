@@ -32,8 +32,8 @@ torch.set_num_threads(2)
 # Model files can live in a GitHub Release instead of the repo. Fill in your links (right-click the file
 # on the Release page > Copy link address). If the files are already in models/, these are ignored.
 MODEL_URLS = {
-    "cls_model.pt": "https://github.com/USER/REPO/releases/download/TAG/cls_model.pt",
-    "seg_model.pt": "https://github.com/USER/REPO/releases/download/TAG/seg_model.pt",
+    "cls_model.pt": "https://github.com/zeinababdo546/endoscopy-cad/releases/download/models/cls_model.pt",
+    "seg_model.pt": "https://github.com/zeinababdo546/endoscopy-cad/releases/download/models/seg_model.pt",
 }
 
 
