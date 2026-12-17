@@ -1,11 +1,11 @@
 """
-RAG report module for the GI CAD prototype (Gemini only).
-Input : the `result` dict produced by analyze() in app.py.
+RAG report module for GI CAD image analysis.
+Input : the `result` dict produced by analyze().
 Output: report text (markdown) + styled HTML report + mode (llm / template) + verification numbers.
 
 Environment variables:
     GEMINI_API_KEY   your key. If missing, the fixed template is used (no LLM).
-    GEMINI_MODEL     default "gemini-2.5-flash" (check the current model name in Google AI Studio)
+    GEMINI_MODEL     optional model ID from Google AI Studio.
 """
 import base64
 import html as _html
@@ -29,8 +29,8 @@ def _find(name):
 KB = json.load(open(_find("knowledge_base.json"), encoding="utf-8"))
 G = KB["global"]
 
-#  prompt
-SYSTEM_PROMPT = """You are a medical report writer for a computer-aided diagnosis (CAD) research prototype that analyses gastrointestinal endoscopy images.
+# ------------------------------------------------------------------ prompt
+SYSTEM_PROMPT = """You are a medical report writer for a computer-aided diagnosis (CAD) system that analyses gastrointestinal endoscopy images.
 
 TASK
 Write a complete, professional medical report in English, in fluent clinical prose, using ONLY two sources given in the user message: (1) FACTS (JSON produced by the system) and (2) KNOWLEDGE (the reference text for the predicted class). Your job is to organise and phrase these sources. You must not add medical knowledge of your own.
@@ -58,7 +58,7 @@ REPORT STRUCTURE (use exactly these headings, in this order)
 ## Disclaimer
 
 SECTION GUIDE
-Report Header: image ID, report date, report type "AI-assisted endoscopy image analysis".
+Report Header: case label, report date, report type "AI-assisted endoscopy image analysis".
 Clinical Information: "Not provided".
 Technique: copy the technique statement.
 Findings: one or two paragraphs: predicted class and confidence, the other top predictions with their probabilities, the description from KNOWLEDGE, then segmentation details if present.
@@ -83,13 +83,20 @@ Write the report now."""
 
 
 # ------------------------------------------------------------------ facts / retrieval
+def _clean_case_label(image_id):
+    if not image_id or image_id == "Not provided":
+        return "Not provided"
+    stem = Path(str(image_id)).stem.strip()
+    return stem if stem else "Not provided"
+
+
 def build_facts(result, image_id="Not provided"):
     entry = KB["classes"][result["class"]]
     probs = sorted(result["probabilities"].items(), key=lambda kv: -kv[1])
     others = [{"class": KB["classes"][k]["name"], "probability": f"{p * 100:.1f}%"}
               for k, p in probs if k != result["class"]][:2]
     facts = {
-        "image_id": image_id,
+        "case": _clean_case_label(image_id),
         "report_date": date.today().isoformat(),
         "predicted_class": entry["name"],
         "confidence": f"{result['confidence'] * 100:.1f}%",
@@ -112,13 +119,16 @@ def retrieve(class_code):
     return e
 
 
-#  LLM backends
+# ------------------------------------------------------------------ LLM backends
 def _gemini(system, user):
     from google import genai
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    model = (os.getenv("GEMINI_MODEL") or "").strip() or "gemini-2.5-flash"
     resp = client.models.generate_content(
-        model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"), contents=user,
-        config={"system_instruction": system, "temperature": 0})
+        model=model,
+        contents=user,
+        config={"system_instruction": system, "temperature": 0},
+    )
     return resp.text.strip()
 
 
@@ -126,12 +136,14 @@ def call_llm(facts, knowledge, backend):
     user = USER_TEMPLATE.format(
         facts=json.dumps(facts, indent=2, ensure_ascii=False),
         knowledge=json.dumps(knowledge, indent=2, ensure_ascii=False),
-        technique=G["technique_statement"], image_level=G["image_level_statement"],
-        disclaimer=G["disclaimer"])
+        technique=G["technique_statement"],
+        image_level=G["image_level_statement"],
+        disclaimer=G["disclaimer"],
+    )
     return _gemini(SYSTEM_PROMPT, user)
 
 
-#  verification
+# ------------------------------------------------------------------ verification
 NUM_RE = re.compile(r"\d+(?:\.\d+)?")
 RISK_TERMS = [
     "cancer", "carcinoma", "malignan", "metasta", "adenoma", "dysplasia", "barrett", "crohn",
@@ -144,7 +156,7 @@ STOP = set("this that with from were have been which their there about into also
            "such only used when where while does done being other based image report".split())
 BOILERPLATE = ("report header clinical information technique findings impression recommendations limitations "
                "disclaimer not provided ai-assisted endoscopy image analysis predicted class confidence other "
-               "predictions probability segmentation regions area percent location")
+               "predictions probability segmentation regions area percent location case")
 
 
 def _nums(text):
@@ -164,7 +176,6 @@ def _words(s):
 
 
 def grounding(report, facts, knowledge, thr=0.5):
-    """Share of sentences whose content words are found in the sources (lexical grounding)."""
     src = _words(_source_text(facts, knowledge))
     sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", report) if len(s.strip()) > 25 and not s.startswith("#")]
     weak = []
@@ -199,7 +210,7 @@ def verify(report, facts, knowledge, class_code):
     }
 
 
-#  fixed template (no LLM)
+# ------------------------------------------------------------------ fixed template (no LLM)
 def references(class_code):
     return "\n".join(f"- {KB['sources'][s]}" for s in KB["classes"][class_code]["sources"])
 
@@ -209,7 +220,7 @@ def template_report(result, facts):
     code = result["class"]
     e = KB["classes"][code]
     others = "\n".join(f"- {o['class']}: {o['probability']}" for o in facts["other_top_predictions"])
-    head = (f"# AI-ASSISTED ENDOSCOPY IMAGE REPORT\n\n## Report Header\nImage ID: {facts['image_id']}\n"
+    head = (f"# AI-ASSISTED ENDOSCOPY IMAGE REPORT\n\n## Report Header\nCase: {facts['case']}\n"
             f"Date: {facts['report_date']}\nReport type: AI-assisted endoscopy image analysis\n\n"
             f"## Clinical Information\nNot provided\n\n## Technique\n{G['technique_statement']}\n\n")
     findings = (f"## Findings\nPredicted class: {facts['predicted_class']}\nConfidence: {facts['confidence']}\n"
@@ -230,7 +241,7 @@ def template_report(result, facts):
     return head + body + f"\n## Disclaimer\n{G['disclaimer']}\n"
 
 
-#  orchestrator
+# ------------------------------------------------------------------ orchestrator
 def generate_report(result, image_id="Not provided", backend=None, llm_fn=None):
     backend = backend or os.getenv("LLM_BACKEND") or ("gemini" if os.getenv("GEMINI_API_KEY") else "none")
     facts = build_facts(result, image_id)
@@ -259,7 +270,7 @@ def generate_report(result, image_id="Not provided", backend=None, llm_fn=None):
     return out
 
 
-#  styled HTML report
+# ------------------------------------------------------------------ styled HTML report
 _TYPE_STYLE = {
     "finding":         ("#b45309", "#fffbeb", "Suggestive finding"),
     "procedure":       ("#1d4ed8", "#eff6ff", "Procedure-related image"),
@@ -272,7 +283,6 @@ _STATUS_STYLE = {
 
 
 def _md_to_html(text):
-    """Tiny markdown subset: paragraphs, numbered lists, dash lists, line breaks."""
     out, buf, mode = [], [], None
 
     def flush():
@@ -327,7 +337,6 @@ def _img_b64(pil_img, max_side=420):
 
 
 def render_html(out, result, overlay=None):
-    """Build a styled medical-report card from generate_report() output."""
     facts, status = out["facts"], result["status"]
     code = result["class"]
     cls = KB["classes"][code]
@@ -350,7 +359,7 @@ def render_html(out, result, overlay=None):
     img_html = ""
     if overlay is not None:
         img_html = f'<img class="thumb" src="data:image/jpeg;base64,{_img_b64(overlay)}" alt="analysed image">'
-    gen = ("AI-generated, checked against sources" if out["mode"] == "llm" else "Standard template")
+    gen = ("AI-assisted report" if out["mode"] == "llm" else "Standard template")
 
     order = ["Clinical Information", "Technique", "Findings", "Impression", "Recommendations", "Limitations"]
     cards = ""
@@ -363,11 +372,11 @@ def render_html(out, result, overlay=None):
 
     return f"""
 <style>
-.cad{{font-family:Segoe UI,Roboto,Arial,sans-serif;color:#111827;background:#fff;border:1px solid #d1d5db;border-radius:12px;overflow:hidden;max-width:900px;margin:auto}}
+.cad{{font-family:Segoe UI,Roboto,Arial,sans-serif;color:#111827;background:#fff;border:1px solid #d1d5db;border-radius:12px;overflow:hidden;width:100%;margin:0}}
 .cad *{{box-sizing:border-box}}
 .cad .top{{background:#0f4c81;color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}}
 .cad .top h2{{margin:0;font-size:20px;color:#fff}}
-.cad .top small{{opacity:.9}}
+.cad .top small{{opacity:.92}}
 .cad .meta{{display:flex;gap:24px;flex-wrap:wrap;padding:10px 22px;background:#f1f5f9;font-size:13px;color:#334155;border-bottom:1px solid #e2e8f0}}
 .cad .summary{{display:flex;gap:18px;padding:18px 22px;flex-wrap:wrap;align-items:flex-start;background:{bg};border-bottom:1px solid #e5e7eb}}
 .cad .summary .main{{flex:1;min-width:260px}}
@@ -389,9 +398,8 @@ def render_html(out, result, overlay=None):
 .cad .refs pre{{white-space:pre-wrap;font-family:inherit;margin:4px 0}}
 </style>
 <div class="cad">
-  <div class="top"><div><h2>Endoscopy Image Analysis Report</h2><small>AI-assisted, research prototype</small></div>
-  <small>{e(gen)}</small></div>
-  <div class="meta"><span><b>Image ID:</b> {e(facts["image_id"])}</span><span><b>Date:</b> {e(facts["report_date"])}</span>
+  <div class="top"><h2>Endoscopy Image Analysis Report</h2><small>{e(gen)}</small></div>
+  <div class="meta"><span><b>Case:</b> {e(facts["case"])}</span><span><b>Date:</b> {e(facts["report_date"])}</span>
   <span><b>Report type:</b> AI-assisted endoscopy image analysis</span></div>
   <div class="summary">
     <div class="main">
