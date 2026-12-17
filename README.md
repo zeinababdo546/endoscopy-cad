@@ -1,6 +1,6 @@
 # Endoscopy Image Analysis (GI CAD System)
 
-An AI-assisted Computer-Aided Diagnosis (CAD) Dashboard for gastrointestinal endoscopy image analysis, combining multi-class classification, polyp segmentation, Grad-CAM visual explanations, and grounded medical report generation (`HTML` and `Markdown` export).
+An AI-assisted Computer-Aided Diagnosis (CAD) Dashboard for gastrointestinal endoscopy image analysis, combining multi-class classification, polyp segmentation, Grad-CAM visual explanations, and grounded medical report generation.
 
 ---
 
