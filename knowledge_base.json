@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "version": "2.0",
+    "dataset": "Kvasir (8 classes of gastrointestinal endoscopy images) + Kvasir-SEG (polyp masks)",
+    "language": "en",
+    "note": "Written in original wording from general endoscopy knowledge and the sources listed under 'sources'. Verify every statement against the sources before final submission. Do not add statements that the sources do not support."
+  },
+  "sources": {
+    "S1": "Pogorelov K, et al. KVASIR: a multi-class image dataset for computer aided gastrointestinal disease detection. ACM MMSys 2017. (class definitions)",
+    "S2": "Jha D, et al. Kvasir-SEG: a segmented polyp dataset. MMM 2020.",
+    "S3": "Ferlitsch M, et al. Colorectal polypectomy and endoscopic mucosal resection (EMR): ESGE Clinical Guideline. Endoscopy 2017;49:270-297. [verify citation]",
+    "S4": "Hassan C, et al. Post-polypectomy colonoscopy surveillance: ESGE Guideline, update 2020. Endoscopy 2020;52:687-700. [verify citation]",
+    "S5": "Katz PO, et al. ACG clinical guideline for the diagnosis and management of gastroesophageal reflux disease. Am J Gastroenterol 2022;117:27-56. [verify citation]",
+    "S6": "Maaser C, et al. ECCO-ESGAR guideline for diagnostic assessment in IBD. J Crohns Colitis 2019;13:144-164. [verify citation]"
+  },
+  "global": {
+    "technique_statement": "A single endoscopic still image was analysed by a convolutional neural network classifier. When a polyp was suggested, a segmentation model was also applied to outline the region.",
+    "image_level_statement": "The result is based on one still image. It does not replace a full endoscopic examination, and it does not include tissue (histology) results.",
+    "disclaimer": "This is an AI-assisted report generated for educational and research purposes. It is not a clinical diagnosis and must be reviewed and confirmed by a qualified physician.",
+    "uncertain_statement": "The automated result for this image is not reliable enough to be interpreted automatically. Manual review by a physician is required.",
+    "conflict_statement": "The classification and the segmentation results do not agree. Manual review by a physician is required.",
+    "general_recommendations": [
+      "Review the image within the full endoscopic examination and the clinical history.",
+      "The final interpretation must be made by a qualified physician."
+    ]
+  },
+  "classes": {
+    "polyps": {
+      "name": "Polyp",
+      "type": "finding",
+      "description": "A polyp is a growth that protrudes from the lining (mucosa) of the digestive tract into the lumen. In endoscopy images it appears as a raised, rounded or stalked lesion.",
+      "meaning": "The image suggests the presence of a polyp. Some polyps are adenomas, which can develop into colorectal cancer over time, so polyps are usually removed and examined under the microscope.",
+      "limitations": "The type of polyp (for example adenoma or hyperplastic), its true size in millimetres and any dysplasia cannot be determined from the image. The outlined area is a percentage of the image, not a physical measurement.",
+      "recommendations": [
+        "Confirmation by the endoscopist is required.",
+        "Polyps are usually removed endoscopically, and the removed tissue is sent for histological examination.",
+        "The follow-up colonoscopy interval after removal is decided by the physician according to the guidelines and the histology result."
+      ],
+      "sources": ["S1", "S2", "S3", "S4"]
+    },
+    "dyed-lifted-polyps": {
+      "name": "Dyed and lifted polyp",
+      "type": "procedure",
+      "description": "A polyp that has been lifted by injecting fluid under the mucosa, mixed with a dye, before its removal. The dye makes the lesion borders easier to see.",
+      "meaning": "The image suggests a step of an endoscopic removal procedure (submucosal injection with dye) rather than a new disease finding. It indicates that a polyp is being, or was about to be, resected.",
+      "limitations": "The image does not show the type of the polyp or whether it was removed completely.",
+      "recommendations": [
+        "Correlate with the procedure record.",
+        "The removed tissue is sent for histological examination, and the follow-up is decided by the physician."
+      ],
+      "sources": ["S1", "S3"]
+    },
+    "dyed-resection-margins": {
+      "name": "Dyed resection margins",
+      "type": "procedure",
+      "description": "The edges of the area from which a polyp was removed, stained with dye so that the margins can be inspected.",
+      "meaning": "The image suggests the site after endoscopic removal, where the margins are checked for remaining abnormal tissue.",
+      "limitations": "The image alone cannot confirm that the removal was complete. The histology of the removed tissue is needed.",
+      "recommendations": [
+        "Correlate with the procedure record and the histology report.",
+        "Follow-up examination is decided by the physician according to the guidelines."
+      ],
+      "sources": ["S1", "S3", "S4"]
+    },
+    "esophagitis": {
+      "name": "Esophagitis",
+      "type": "finding",
+      "description": "Inflammation of the lining of the esophagus. In endoscopy images it may appear as redness, erosions or breaks in the mucosa, often near the junction between the esophagus and the stomach.",
+      "meaning": "The image suggests esophagitis. Reflux of stomach contents is a common cause.",
+      "limitations": "The severity, the cause and any complications cannot be determined from one image. Biopsy results are not available.",
+      "recommendations": [
+        "Confirmation by the endoscopist is required.",
+        "Evaluation of the cause and management are decided by the physician according to clinical guidelines for gastroesophageal reflux disease."
+      ],
+      "sources": ["S1", "S5"]
+    },
+    "ulcerative-colitis": {
+      "name": "Ulcerative colitis",
+      "type": "finding",
+      "description": "A chronic inflammatory disease of the colon. In endoscopy images the mucosa may look red, granular and fragile, with erosions or ulcers and loss of the normal vessel pattern.",
+      "meaning": "The image suggests features of ulcerative colitis.",
+      "limitations": "The diagnosis of ulcerative colitis needs clinical, endoscopic and histological findings together. The extent and severity cannot be determined from one image.",
+      "recommendations": [
+        "Confirmation by the endoscopist is required.",
+        "Biopsies and clinical assessment by a gastroenterologist are needed to confirm the diagnosis and decide management."
+      ],
+      "sources": ["S1", "S6"]
+    },
+    "normal-z-line": {
+      "name": "Normal Z-line",
+      "type": "normal_landmark",
+      "description": "The Z-line is the visible line where the pale lining of the esophagus meets the redder lining of the stomach. In a normal image it appears regular.",
+      "meaning": "The image shows an anatomical landmark with no disease features according to the classifier.",
+      "limitations": "A normal classification of one image does not exclude disease elsewhere.",
+      "recommendations": [
+        "No specific action is needed based on this image alone."
+      ],
+      "sources": ["S1"]
+    },
+    "normal-pylorus": {
+      "name": "Normal pylorus",
+      "type": "normal_landmark",
+      "description": "The pylorus is the muscular opening between the stomach and the duodenum. In a normal image it appears as a round opening surrounded by smooth mucosa.",
+      "meaning": "The image shows an anatomical landmark with no disease features according to the classifier.",
+      "limitations": "A normal classification of one image does not exclude disease elsewhere.",
+      "recommendations": [
+        "No specific action is needed based on this image alone."
+      ],
+      "sources": ["S1"]
+    },
+    "normal-cecum": {
+      "name": "Normal cecum",
+      "type": "normal_landmark",
+      "description": "The cecum is the first part of the large intestine. Reaching it is a landmark showing that the colonoscope has been advanced to the start of the colon.",
+      "meaning": "The image shows an anatomical landmark with no disease features according to the classifier.",
+      "limitations": "A normal classification of one image does not exclude disease elsewhere.",
+      "recommendations": [
+        "No specific action is needed based on this image alone."
+      ],
+      "sources": ["S1"]
+    }
+  }
+}
