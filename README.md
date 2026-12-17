@@ -6,8 +6,8 @@ An AI-assisted Computer-Aided Diagnosis (CAD) Dashboard for gastrointestinal end
 
 ## Live Demo
 
-* **Streamlit App:** `[https://endoscopy-scanner.streamlit.app/]`
-
+* **Streamlit App:** [https://endoscopy-scanner.streamlit.app/](https://endoscopy-scanner.streamlit.app/)
+  
 1. **Image Upload & Inference (`streamlit_app.py`):**
    * Accepts endoscopic images (`.png`, `.jpg`, `.jpeg`).
    * Runs an **EfficientNet-B0** classifier (`cls_model.pt`) to predict the endoscopic class and confidence score, with validation-based confidence thresholding (`uncertain` when below threshold).
