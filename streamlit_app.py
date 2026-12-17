@@ -170,4 +170,40 @@ if "analysis" in st.session_state:
 
     c1, c2 = st.columns(2)
     c1.metric("Predicted class", result["class"])
-    c2.metric("Confidence", f"{result['confidence'] * 1
+    c2.metric("Confidence", f"{result['confidence'] * 100:.1f}%")
+
+    img_col1, img_col2, img_col3 = st.columns(3)
+    with img_col1:
+        st.image(img, caption="Input image", use_container_width=True)
+    with img_col2:
+        st.image(overlay if result["segmentation_run"] else img, caption="Segmentation", use_container_width=True)
+    with img_col3:
+        st.image(heatmap if heatmap is not None else img, caption="Heatmap", use_container_width=True)
+
+    st.divider()
+
+    st.subheader("Medical Report")
+    if st.button("Generate report", type="primary"):
+        with st.spinner("Generating report..."):
+            try:
+                out = generate_report(result, image_id=file_name, backend=None if use_llm else "none")
+            except Exception:
+                out = generate_report(result, image_id=file_name, backend="none")
+            st.session_state["report_out"] = out
+
+    if "report_out" in st.session_state:
+        out = st.session_state["report_out"]
+        report_html = render_html(out, result, overlay)
+        components.html(report_html, height=820, scrolling=True)
+        st.caption(f"Mode: {out['mode']}")
+
+        full_html = (
+            "<!doctype html><html><head><meta charset='utf-8'><title>Medical Report</title>"
+            "<style>body{background:#fff;padding:20px}@media print{body{padding:0}}</style></head><body>"
+            + report_html + "</body></html>"
+        )
+        raw_id = out["facts"].get("case") or out["facts"].get("image_id") or file_name or "report"
+        base = Path(str(raw_id)).stem or "report"
+        d1, d2 = st.columns(2)
+        d1.download_button("Download HTML", full_html, file_name=f"{base}.html", mime="text/html", use_container_width=True)
+        d2.download_button("Download Markdown", out["report"], file_name=f"{base}.md", mime="text/markdown", use_container_width=True)
