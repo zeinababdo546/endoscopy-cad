@@ -1,0 +1,19 @@
+## Pipeline 
+
+1. **Dataset Preparation & Leakage Prevention:**
+   * **Classification (`Kvasir v2`):** 8 gastrointestinal classes (`dyed-lifted-polyps`, `dyed-resection-margins`, `esophagitis`, `normal-cecum`, `normal-pylorus`, `normal-z-line`, `polyps`, `ulcerative-colitis`), stratified split, and perceptual hashing (`imagehash`) to remove overlapping polyp candidates against the segmentation test set.
+   * **Segmentation (`Kvasir-SEG`):** Polyp images and masks using official split files (`train.txt` / `val.txt`) and a validation split reserved for early stopping on validation Dice.
+2. **Model Training:**
+   * **Classifier:** `EfficientNet-B0` trained at `224×224` with `AdamW`, cosine annealing, and `MCC` checkpoint selection.
+   * **Segmenter:** `U-Net` with `ResNet-34` encoder trained at `352×352` with combined `BCEWithLogitsLoss` + `DiceLoss`, `AdamW`, and validation Dice early stopping.
+3. **Inference, Explainability & Reporting:**
+   * Runs `EfficientNet-B0` + `Grad-CAM` -> conditional `U-Net` polyp mask post-processing -> `report_rag.py` verification and HTML/Markdown report rendering.
+
+---
+
+## Repository Structure
+
+* `streamlit_app.py` — Streamlit web UI, model loading (`models/` or GitHub Releases), Grad-CAM, conditional polyp segmentation, and report export.
+* `report_rag.py` — Fact builder, knowledge retrieval, Gemini / template report orchestration, rule-based verification, and HTML report renderer.
+* `knowledge_base.json` — Class metadata, clinical reference text, global statements, disclaimer, and source references.
+* `requirements.txt` — Python dependencies.
