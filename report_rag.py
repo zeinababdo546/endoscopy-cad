@@ -29,7 +29,7 @@ def _find(name):
 KB = json.load(open(_find("knowledge_base.json"), encoding="utf-8"))
 G = KB["global"]
 
-# ------------------------------------------------------------------ prompt
+#  prompt
 SYSTEM_PROMPT = """You are a medical report writer for a computer-aided diagnosis (CAD) system that analyses gastrointestinal endoscopy images.
 
 TASK
@@ -82,7 +82,7 @@ DISCLAIMER (copy exactly): {disclaimer}
 Write the report now."""
 
 
-# ------------------------------------------------------------------ facts / retrieval
+#  facts / retrieval
 def _clean_case_label(image_id):
     if not image_id or image_id == "Not provided":
         return "Not provided"
@@ -119,7 +119,7 @@ def retrieve(class_code):
     return e
 
 
-# ------------------------------------------------------------------ LLM backends
+#  LLM backends
 def _gemini(system, user):
     from google import genai
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
@@ -143,7 +143,7 @@ def call_llm(facts, knowledge, backend):
     return _gemini(SYSTEM_PROMPT, user)
 
 
-# ------------------------------------------------------------------ verification
+#  verification
 NUM_RE = re.compile(r"\d+(?:\.\d+)?")
 RISK_TERMS = [
     "cancer", "carcinoma", "malignan", "metasta", "adenoma", "dysplasia", "barrett", "crohn",
@@ -210,7 +210,7 @@ def verify(report, facts, knowledge, class_code):
     }
 
 
-# ------------------------------------------------------------------ fixed template (no LLM)
+#  fixed template (no LLM)
 def references(class_code):
     return "\n".join(f"- {KB['sources'][s]}" for s in KB["classes"][class_code]["sources"])
 
@@ -241,7 +241,7 @@ def template_report(result, facts):
     return head + body + f"\n## Disclaimer\n{G['disclaimer']}\n"
 
 
-# ------------------------------------------------------------------ orchestrator
+#  orchestrator
 def generate_report(result, image_id="Not provided", backend=None, llm_fn=None):
     backend = backend or os.getenv("LLM_BACKEND") or ("gemini" if os.getenv("GEMINI_API_KEY") else "none")
     facts = build_facts(result, image_id)
