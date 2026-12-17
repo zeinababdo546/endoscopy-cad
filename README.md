@@ -19,20 +19,6 @@ An AI-assisted Computer-Aided Diagnosis (CAD) Dashboard for gastrointestinal end
    * Uses Gemini (`GEMINI_API_KEY`, optional `GEMINI_MODEL`) when available, or falls back safely to a deterministic template report when offline, unconfigured, or when verification flags unsupported numbers, restricted terms, missing sections, or inconsistencies.
    * Renders a styled HTML report preview inside Streamlit and allows downloading `.html` and `.md` reports.
 
----
-
-## Pipeline Overview
-
-1. **Dataset Preparation & Leakage Prevention:**
-   * **Classification (`Kvasir v2`):** 8 gastrointestinal classes (`dyed-lifted-polyps`, `dyed-resection-margins`, `esophagitis`, `normal-cecum`, `normal-pylorus`, `normal-z-line`, `polyps`, `ulcerative-colitis`), stratified split, and perceptual hashing (`imagehash`) to remove overlapping polyp candidates against the segmentation test set.
-   * **Segmentation (`Kvasir-SEG`):** Polyp images and masks using official split files (`train.txt` / `val.txt`) and a validation split reserved for early stopping on validation Dice.
-    
-2. **Model Training:**
-   * **Classifier:** `EfficientNet-B0` trained at `224×224` with `AdamW`, cosine annealing, and `MCC` checkpoint selection.
-   * **Segmenter:** `U-Net` with `ResNet-34` encoder trained at `352×352` with combined `BCEWithLogitsLoss` + `DiceLoss`, `AdamW`, and validation Dice early stopping
-   
-3. **Inference, Explainability & Reporting:**
-   * Runs `EfficientNet-B0` + `Grad-CAM` -> conditional `U-Net` polyp mask post-processing -> `report_rag.py` verification and HTML/Markdown report rendering.
 
 ---
 
